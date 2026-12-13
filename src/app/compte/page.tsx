@@ -89,7 +89,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
             </div>
           </Setting>
 
-          <Setting id="theme" title="Thème" text="Trois ambiances pour Dreams : noir et blanc, noir et rouge, ou noir et lilas.">
+          <Setting id="theme" title="Thème" text="Noir et blanc, noir et rouge, noir et lilas, ou l'ambiance d'un film : ses couleurs, ses titres, son image.">
             <ThemeChoice />
           </Setting>
 

@@ -9,7 +9,7 @@ export function DeleteEventButton({ id }: { id: number }) {
     <button
       onClick={() => confirm("Supprimer cette séance ?") && startTransition(() => deleteEventAction(id))}
       disabled={pending}
-      className="self-start px-1 text-muted hover:text-heart"
+      className="grid size-8 place-items-center text-muted hover:text-heart"
       aria-label="Supprimer la séance"
     >
       ✕

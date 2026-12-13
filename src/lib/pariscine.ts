@@ -84,6 +84,22 @@ export async function pciCheck(u: number) {
   return found.length;
 }
 
+// Pour la fiche d'un film : passe-t-il en ce moment dans une salle parisienne ? (null si non, ou si le programme ne répond pas)
+export async function pciForFilm(f: { name: string; title_fr: string | null; original_title: string | null; titles: string | null; year: number | null; lb_uri: string | null }) {
+  const movies = await pciMovies().catch(() => [] as PciMovie[]);
+  const translated = f.titles ? Object.values(JSON.parse(f.titles) as Record<string, string>) : [];
+  const mine: Mine = {
+    tmdbId: 0,
+    filmId: 0,
+    source: "",
+    year: f.year,
+    titles: [...new Set([f.name, f.title_fr, f.original_title, ...translated].filter(Boolean).map((t) => normalize(String(t))))],
+    lbSlug: f.lb_uri?.match(/letterboxd\.com\/film\/([^/]+)/)?.[1] ?? null,
+  };
+  const p = movies.find((x) => sameFilm(mine, x));
+  return p ? { cinemas: p.co, retro: Boolean(p.ret), href: `${BASE}/?search=${encodeURIComponent(p.ti)}` } : null;
+}
+
 // Recherche dans tout le programme de Paris Ciné Info (pas seulement mes films) : « est-ce que ce film passe ? »
 export async function searchPci(q: string) {
   const wanted = normalize(q);

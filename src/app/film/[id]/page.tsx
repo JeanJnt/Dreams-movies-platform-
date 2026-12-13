@@ -14,6 +14,12 @@ import { PosterPicker } from "@/components/PosterPicker";
 import { Soundtrack } from "@/components/Soundtrack";
 import { Stars } from "@/components/Stars";
 import { TextKind } from "@/components/ActivityFeed";
+import { DeleteEventButton } from "@/components/DeleteEventButton";
+import { EventDialog } from "@/components/EventDialog";
+import { PencilIcon } from "@/components/ui/PencilIcon";
+import { eventsForFilm, type CinemaEvent } from "@/lib/agenda";
+import { pciForFilm } from "@/lib/pariscine";
+import { members as allMembers } from "@/lib/social";
 
 // Le rôle d'un acteur, tel que TMDB le donne (en anglais) : mentions techniques traduites ou retirées
 const roleFr = (r: string | null | undefined) =>
@@ -73,7 +79,7 @@ export default async function FilmPage({ params }: Props) {
   const id = Number((await params).id);
   const film = await filmDetail(id);
   if (!film) notFound();
-  const [reviews, diary, lists, providers, critique, owned, media, posters, images, me] = await Promise.all([
+  const [reviews, diary, lists, providers, critique, owned, media, posters, images, me, seances, everyone] = await Promise.all([
     filmReviews(id),
     filmDiary(id),
     filmLists(id),
@@ -84,6 +90,8 @@ export default async function FilmPage({ params }: Props) {
     currentPoster(id),
     filmImages(id),
     currentUser(),
+    eventsForFilm(id),
+    allMembers(),
   ]);
   const [cf] = await caseFilms([id], "/film");
   const title = film.title_fr ?? film.name;
@@ -94,6 +102,11 @@ export default async function FilmPage({ params }: Props) {
   const bg = backdrop(film.backdrop_path);
   const meta = [film.media_type === "tv" ? "Série" : "Film", film.year, formatRuntime(film.runtime), film.countries.slice(0, 2).join(", ")].filter(Boolean);
   const seen = Boolean(film.watched_date || diary.length);
+  // Les séances : planifier depuis la fiche (le film est déjà choisi), inviter les autres membres
+  const today = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Paris" }).slice(0, 10);
+  const others = everyone.filter((m) => m.id !== me?.id).map((m) => ({ id: m.id, name: m.name }));
+  const filmHit = { id, title, year: film.year, poster: film.poster_path };
+  const nextSeance = seances.upcoming[0];
 
   return (
     <article style={{ "--film": cf?.color ?? "var(--accent)" } as React.CSSProperties}>
@@ -124,6 +137,15 @@ export default async function FilmPage({ params }: Props) {
                 <span className="sr-only">Titre original : </span>
                 {titles.sub}
               </p>
+            )}
+            {nextSeance && (
+              <a href="#seances" className="mt-6 inline-flex max-w-full items-center gap-3 rounded-full border border-[color-mix(in_srgb,var(--accent)_45%,transparent)] bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] py-2 pr-4 pl-2 text-[14px] transition-colors hover:border-accent">
+                <span className="rounded-full bg-accent px-2.5 py-0.5 text-[12px] font-medium text-on-accent">Séance</span>
+                <span className="truncate">
+                  {seanceDate(nextSeance)}
+                  {nextSeance.place ? ` · ${nextSeance.place}` : ""}
+                </span>
+              </a>
             )}
 
             {/* Le générique, comme le bloc de crédits d'une affiche */}
@@ -223,13 +245,14 @@ export default async function FilmPage({ params }: Props) {
           <div className="relative mx-auto max-w-[1680px]">
             {/* Sur téléphone, le texte est plus haut que l'image : il passe dessous, aligné sur le reste de la page */}
             <div className={`relative ${bg ? "" : "min-h-14"}`}>
-              {bg && <img src={bg} alt="" className="aspect-[2.39/1] w-full rounded-[var(--r-poster)] object-cover md:max-h-[78svh] md:min-h-[22rem] md:rounded-none" />}
+              {bg && <img src={bg} alt="" className="film-wide aspect-[2.39/1] w-full rounded-[var(--r-poster)] object-cover md:max-h-[78svh] md:min-h-[22rem] md:rounded-none" />}
               <BackdropButton filmId={id} current={film.backdrop_path} hasCustom={Boolean(images.backdrop)} />
-              {bg && <div className="absolute inset-0 hidden bg-[linear-gradient(0deg,#000_0%,rgb(0_0_0/0.55)_38%,transparent_70%),linear-gradient(90deg,rgb(0_0_0/0.6),transparent_55%)] md:block" />}
+              {bg && <div className="film-wide-shade absolute inset-0 hidden bg-[linear-gradient(0deg,#000_0%,rgb(0_0_0/0.55)_38%,transparent_70%),linear-gradient(90deg,rgb(0_0_0/0.6),transparent_55%)] md:block" />}
             </div>
             {film.overview && (
-              <div className={`mt-6 ${bg ? "md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:px-[var(--gutter)] md:pb-14" : ""}`}>
-                <p className="wide text-muted">Synopsis</p>
+              <div className={`mt-6 ${bg ? "md:absolute md:inset-x-0 md:bottom-0 md:mt-0 md:px-[var(--gutter)] md:pb-14 md:text-[#f3f1ec]" : ""}`}>
+                {/* posé sur l'image assombrie : toujours en clair, même dans les thèmes clairs */}
+                <p className={`wide text-muted ${bg ? "md:text-[#f3f1ec]/70" : ""}`}>Synopsis</p>
                 <p className="mt-3 max-w-[52ch] text-[clamp(1.05rem,1.8vw,1.55rem)] leading-[1.55] font-medium md:mt-4">{film.overview}</p>
               </div>
             )}
@@ -337,6 +360,41 @@ export default async function FilmPage({ params }: Props) {
 
         {/* ——— Colonne : ma séance, ma collection, où le voir ——— */}
         <aside className="min-w-0 space-y-5 lg:sticky lg:top-36 lg:self-start">
+          <section id="seances" className="card scroll-mt-32 p-6" aria-labelledby="seances-titre">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 id="seances-titre" className="text-lg">Mes séances</h3>
+              <EventDialog film={filmHit} defaultDate={today} members={others} className="btn btn-sm">
+                Planifier
+              </EventDialog>
+            </div>
+            {seances.upcoming.length > 0 ? (
+              <ul className="space-y-3">
+                {seances.upcoming.map((e) => (
+                  <SeanceRow key={e.id} e={e} today={today} members={others} />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted">Aucune séance prévue pour ce film.</p>
+            )}
+            {seances.past.length > 0 && (
+              <details className="group mt-4 border-t border-border pt-3 text-sm">
+                <summary className="cursor-pointer list-none text-muted transition-colors hover:text-foreground">
+                  <span className="mr-1 inline-block transition-transform group-open:rotate-90">›</span> Séances passées ({seances.past.length})
+                </summary>
+                <ul className="mt-3 space-y-3 opacity-80">
+                  {seances.past.map((e) => (
+                    <SeanceRow key={e.id} e={e} today={today} members={others} />
+                  ))}
+                </ul>
+              </details>
+            )}
+            {/^paris$/i.test((me?.city ?? "Paris").trim()) && (
+              <Suspense fallback={null}>
+                <ParisNow film={film} />
+              </Suspense>
+            )}
+          </section>
+
           <div className="card p-6">
             <h3 className="mb-4 text-lg">Mon visionnage</h3>
             {seen ? (
@@ -417,7 +475,6 @@ export default async function FilmPage({ params }: Props) {
 
           {/* Les autres actions, en une seule liste */}
           <nav className="card divide-y divide-border overflow-hidden text-sm">
-            <ActionLink href={`/agenda?film=${id}`}>Planifier une séance</ActionLink>
             {film.tmdb_id && <ActionLink href={`/conseils?from=${id}&partout=1`}>Films dans le même esprit</ActionLink>}
             <ActionLink href={letterboxdUrl(film)} external>
               Letterboxd <span className="text-muted">· notes et avis</span>
@@ -431,6 +488,56 @@ export default async function FilmPage({ params }: Props) {
         </aside>
       </div>
     </article>
+  );
+}
+
+// « samedi 20 décembre à 20 h 30 »
+function seanceDate(e: CinemaEvent) {
+  const d = new Date(`${e.startsAt}:00`);
+  // espaces insécables : « 18 h 15 » ne se coupe jamais
+  return `${d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })} à ${e.startsAt.slice(11).replace(":", " h ")}`;
+}
+
+// Une séance du film : quand, où, avec qui ; la modifier ou la supprimer
+function SeanceRow({ e, today, members }: { e: CinemaEvent; today: string; members: { id: number; name: string }[] }) {
+  const who = [!e.mine ? `invité par @${e.host}` : e.guests.length ? `avec ${e.guests.map((g) => `@${g.name}`).join(", ")}` : null, e.withWhom && `avec ${e.withWhom}`, e.note]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <li className="flex items-start gap-2">
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] first-letter:uppercase">{seanceDate(e)}</p>
+        {e.place && <p className="truncate text-[13px] text-[var(--text-2)]">{e.place}</p>}
+        {who && <p className="truncate text-[13px] text-muted">{who}</p>}
+        {e.link && (
+          <a href={e.link} target="_blank" rel="noreferrer" className="link-draw mt-0.5 inline-block text-[13px] text-accent">
+            Réserver
+          </a>
+        )}
+      </div>
+      <EventDialog event={e} defaultDate={today} members={members} className="grid size-8 place-items-center text-muted hover:text-foreground" label="Modifier la séance">
+        <PencilIcon />
+      </EventDialog>
+      <DeleteEventButton id={e.id} />
+    </li>
+  );
+}
+
+// En salle à Paris en ce moment (programme de Paris Ciné Info, chargé à part : la fiche ne l'attend pas)
+async function ParisNow({ film }: { film: FilmDetail }) {
+  const now = await pciForFilm(film);
+  if (!now) return null;
+  return (
+    <a href={now.href} target="_blank" rel="noreferrer" className="group mt-4 flex items-center justify-between gap-3 border-t border-border pt-4 text-sm">
+      <span>
+        <span className="block text-foreground">À l&apos;affiche à Paris</span>
+        <span className="text-[13px] text-muted">
+          {now.cinemas > 1 ? `Dans ${now.cinemas} salles` : "Dans 1 salle"}
+          {now.retro ? " · rétrospective" : ""} · horaires sur Paris Ciné Info
+        </span>
+      </span>
+      <Arrow className="size-3.5 -rotate-45 text-muted transition-colors group-hover:text-accent" />
+    </a>
   );
 }
 
