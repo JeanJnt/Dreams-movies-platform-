@@ -1,0 +1,652 @@
+/*
+ * Les thèmes de films (voir lib/themes.ts et design-system/dreams-movies/themes-films.md).
+ * Chacun redéfinit les jetons de couleur de globals.css (fond, surfaces, filets, texte, action), la police des titres,
+ * une image de fond fixe (.theme-backdrop, dans le layout) et un motif. Tout le reste de l'interface suit les jetons.
+ * Les images de fond et leurs licences sont listées dans public/SOURCES.md.
+ */
+
+/* ——— Le socle commun ——— */
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="closeup"], [data-theme="lynch"], [data-theme="mood"], [data-theme="lily"]) {
+  background: var(--background);
+  scrollbar-color: color-mix(in srgb, var(--accent) 55%, transparent) transparent;
+  --marker: linear-gradient(90deg, var(--accent), var(--accent));
+  --marker-text: linear-gradient(180deg, var(--accent-hi), var(--accent));
+  --silver: linear-gradient(90deg, var(--accent), var(--accent));
+  --silver-flat: var(--accent);
+  --film: var(--accent);
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-glow: color-mix(in srgb, var(--accent) 55%, transparent);
+  --heading: var(--foreground);
+  --heading-2: var(--foreground);
+}
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="closeup"], [data-theme="lynch"], [data-theme="mood"], [data-theme="lily"]) body {
+  /* le fond vient de <html> : l'image du thème (z-index négatif) passe devant lui, derrière le contenu */
+  background: transparent;
+}
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="closeup"], [data-theme="lynch"], [data-theme="mood"], [data-theme="lily"]) body::before {
+  background: var(--halo, none);
+}
+
+/* L'image du film, fixe, en haut de page ; un voile la fond dans la couleur du thème */
+.theme-backdrop {
+  display: none;
+}
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="closeup"], [data-theme="lynch"], [data-theme="mood"], [data-theme="lily"]) .theme-backdrop {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background: var(--backdrop) var(--backdrop-pos, center) / cover no-repeat;
+  /* calque à part : le défilement ne redessine pas l'image */
+  transform: translateZ(0);
+  contain: strict;
+}
+/* Les paysages (le ciel, le champ de blé, les rizières) restent en haut de la page et défilent avec elle ;
+   les matières (le rideau, la soie) restent derrière tout l'écran */
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="lily"]) .theme-backdrop {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100lvh;
+}
+.theme-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop-overlay, none);
+}
+
+/* Le grain de pellicule (Close-Up : 16 mm ; Lily Chou-Chou : vidéo DV) */
+.theme-grain {
+  display: none;
+}
+html:is([data-theme="closeup"], [data-theme="lily"]) .theme-grain {
+  display: block;
+  position: fixed;
+  inset: -50%;
+  z-index: 70;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.2 0 0 0 0 0.15 0 0 0 0 0.08 0 0 0 1.4 -0.6'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: var(--grain, 0.3);
+  mix-blend-mode: var(--grain-blend, multiply);
+  animation: theme-grain 0.8s steps(4) infinite;
+}
+@keyframes theme-grain {
+  0% { transform: translate(0, 0); }
+  25% { transform: translate(-2%, 1%); }
+  50% { transform: translate(1%, -2%); }
+  75% { transform: translate(-1%, 2%); }
+  100% { transform: translate(2%, -1%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theme-grain {
+    animation: none !important;
+  }
+}
+
+/* Les titres dans la police du film */
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="closeup"], [data-theme="lynch"], [data-theme="mood"], [data-theme="lily"]) :is(h1, h2, .font-display) {
+  font-family: var(--theme-display), serif;
+  font-weight: var(--theme-display-weight, 400);
+  font-style: var(--theme-display-style, normal);
+  font-size-adjust: none;
+  letter-spacing: var(--theme-tracking, -0.01em);
+  line-height: var(--theme-leading, 1);
+  text-transform: var(--theme-case, none);
+}
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="closeup"], [data-theme="lynch"], [data-theme="mood"], [data-theme="lily"]) :is(h1, h2, .page-title) {
+  color: var(--heading);
+}
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="closeup"], [data-theme="lynch"], [data-theme="mood"], [data-theme="lily"]) :is(.card h2, .credits + h2) {
+  color: var(--heading-2);
+}
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="closeup"], [data-theme="lynch"], [data-theme="mood"], [data-theme="lily"]) :is(h1, h2) .text-muted {
+  color: var(--muted);
+}
+
+/* Surfaces, interactions et navigation, teintées par le thème */
+html:is([data-theme="vent"], [data-theme="yume"], [data-theme="closeup"], [data-theme="lynch"], [data-theme="mood"], [data-theme="lily"]) {
+  & .card {
+    background: linear-gradient(180deg, var(--surface-2), var(--surface) 65%);
+    box-shadow:
+      inset 0 1px 0 var(--card-edge, rgb(255 255 255 / 0.08)),
+      0 0 0 1px var(--line);
+  }
+  & .card-hover:hover {
+    box-shadow:
+      inset 0 1px 0 var(--card-edge, rgb(255 255 255 / 0.1)),
+      0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+      0 24px 50px -24px var(--card-shadow, rgb(0 0 0 / 0.8));
+  }
+  & .btn {
+    background: color-mix(in srgb, var(--foreground) 4%, transparent);
+  }
+  & .btn:hover {
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  }
+  & .btn-primary,
+  & .btn-primary:hover {
+    background: var(--accent);
+    box-shadow: 0 10px 30px -14px var(--accent-glow);
+  }
+  & .btn-primary:hover {
+    background: var(--accent-hi);
+  }
+  & .btn-ghost:hover {
+    background: color-mix(in srgb, var(--foreground) 7%, transparent);
+  }
+  & .field:focus,
+  & .field:focus-visible {
+    border-color: var(--accent);
+  }
+  & .chip:hover,
+  & .ticket:hover {
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  & .section-tab[aria-current="page"],
+  & .section-tab:hover {
+    color: var(--heading-2);
+  }
+  & .link-draw {
+    background-image: linear-gradient(var(--accent), var(--accent));
+  }
+  & :focus-visible {
+    outline-color: var(--accent);
+  }
+  & :is(a, .group):hover > .poster,
+  & .group:hover .poster {
+    box-shadow:
+      0 2px 4px rgb(0 0 0 / 0.35),
+      0 34px 54px -26px color-mix(in srgb, var(--accent) 55%, transparent),
+      0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+  & .glass {
+    background: color-mix(in srgb, var(--background) 82%, transparent);
+  }
+  & .nav-bar {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--background) 92%, transparent), color-mix(in srgb, var(--background) 72%, transparent));
+    box-shadow: 0 1px 0 var(--line-2);
+  }
+  & .nav-bar a[aria-current="page"] {
+    color: var(--heading-2);
+  }
+  & .tabbar {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--surface-3) 94%, transparent), color-mix(in srgb, var(--surface) 96%, transparent));
+    box-shadow:
+      inset 0 1px 0 var(--card-edge, rgb(255 255 255 / 0.12)),
+      inset 0 0 0 1px var(--line),
+      0 20px 40px -12px var(--card-shadow, rgb(0 0 0 / 0.9));
+  }
+  & .tab-on {
+    background: var(--accent-soft);
+    color: var(--heading-2);
+  }
+  & .avatar {
+    background: radial-gradient(circle at 32% 28%, var(--surface-3), var(--surface) 70%);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent);
+    color: var(--foreground);
+  }
+  & ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  & .skip-link {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
+/* Les thèmes clairs : les filets et les voiles deviennent sombres */
+html:is([data-theme="vent"], [data-theme="closeup"], [data-theme="lily"]) {
+  --card-edge: rgb(255 255 255 / 0.7);
+  --card-shadow: color-mix(in srgb, var(--foreground) 30%, transparent);
+  & .bg-white\/\[0\.015\] {
+    background: color-mix(in srgb, var(--foreground) 3%, transparent);
+  }
+  & .sticker {
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+  }
+  & .poster {
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), 0 18px 34px -20px color-mix(in srgb, var(--foreground) 55%, transparent);
+  }
+}
+
+/* ============================================================================
+ * 風立ちぬ — Le vent se lève, Hayao Miyazaki (2013)
+ * Nahoko et son ombrelle blanche sur la colline, le ciel d'été, le vent dans l'herbe. Clair, lumineux, l'image en grand.
+ * Titres en Kaisei Decol (un mincho doux, dessiné au pinceau) ; bleu ciel pour agir.
+ * ========================================================================== */
+html[data-theme="vent"] {
+  color-scheme: light;
+  --background: #eef3ea;
+  --surface: #fffdf6;
+  --surface-2: #f6f8ef;
+  --surface-3: #e3ecd9;
+  --line: rgb(20 38 58 / 0.1);
+  --line-2: rgb(20 38 58 / 0.18);
+  --line-3: rgb(20 38 58 / 0.3);
+  --foreground: #14263a;
+  --text-2: #2f4356;
+  --muted: #556676;
+  --faint: #8796a3;
+  --accent: #1f5fa8;
+  --accent-hi: #2a6fc0;
+  --on-accent: #ffffff;
+  --heart: #d6452b;
+  --heading: #14263a;
+  --heading-2: #1f5fa8;
+  --theme-display: var(--font-kaisei);
+  --theme-display-weight: 700;
+  --theme-tracking: 0;
+  --theme-leading: 1.05;
+  --backdrop: url("/themes/vent.jpg");
+  --backdrop-pos: center 30%;
+  --backdrop-overlay: linear-gradient(to bottom, rgb(238 243 234 / 0) 0, rgb(238 243 234 / 0.1) 22%, rgb(238 243 234 / 0.82) 52%, #eef3ea 78%);
+  --halo: none;
+}
+/* le ciel occupe le haut de la page : un halo de nuage derrière les grands titres pour qu'ils se lisent sur le bleu */
+html[data-theme="vent"] h1 {
+  text-shadow: 0 0 22px rgb(255 255 255 / 0.75), 0 0 2px rgb(255 255 255 / 0.6);
+}
+html[data-theme="vent"] .nav-bar {
+  background: linear-gradient(180deg, rgb(255 253 246 / 0.9), rgb(255 253 246 / 0.7));
+}
+html[data-theme="vent"] .card {
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 0 0 1px var(--line),
+    0 18px 40px -26px rgb(20 38 58 / 0.4);
+}
+
+/* ============================================================================
+ * 夢 — Rêves, Akira Kurosawa (1990), « Les Corbeaux »
+ * Le blé jaune de chrome, le ciel de cobalt tourmenté, les corbeaux noirs : Van Gogh vu par Kurosawa.
+ * Titres en Fraunces très gras, doux et italiques ; le jaune du blé pour agir.
+ * ========================================================================== */
+html[data-theme="yume"] {
+  color-scheme: dark;
+  --background: #0f1a4d;
+  --surface: #14215f;
+  --surface-2: #1a2a72;
+  --surface-3: #223483;
+  --line: rgb(251 243 217 / 0.1);
+  --line-2: rgb(251 243 217 / 0.18);
+  --line-3: rgb(251 243 217 / 0.3);
+  --foreground: #fbf3d9;
+  --text-2: #dcd8c6;
+  --muted: #a9b5e0;
+  --faint: #6f7db8;
+  --accent: #f2c230;
+  --accent-hi: #ffd54f;
+  --on-accent: #0f1a4d;
+  --heart: #ff8a5c;
+  --heading: #f2c230;
+  --heading-2: #fbf3d9;
+  --theme-display: var(--font-fraunces);
+  --theme-display-weight: 900;
+  --theme-display-style: italic;
+  --theme-tracking: -0.02em;
+  --theme-leading: 0.98;
+  /* « Champ de blé aux corbeaux », Van Gogh (1890, domaine public) */
+  --backdrop: url("/themes/yume.jpg");
+  --backdrop-pos: center 35%;
+  --backdrop-overlay: linear-gradient(to bottom, rgb(15 26 77 / 0.25) 0, rgb(15 26 77 / 0.6) 30%, rgb(15 26 77 / 0.92) 58%, #0f1a4d 82%);
+  --halo: none;
+}
+html[data-theme="yume"] :is(h1, h2, .font-display) {
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+/* ============================================================================
+ * Close-Up — Abbas Kiarostami (1990)
+ * Un fait divers : le papier journal, l'encre noire, le rouge des affiches persanes, le grain du 16 mm.
+ * Titres en Lalezar (une police dessinée pour les affiches persanes) ; filets noirs, angles droits.
+ * ========================================================================== */
+html[data-theme="closeup"] {
+  color-scheme: light;
+  --background: #ece5d6;
+  --surface: #f5efe3;
+  --surface-2: #f1eadc;
+  --surface-3: #e2d9c6;
+  --line: rgb(20 18 16 / 0.14);
+  --line-2: rgb(20 18 16 / 0.28);
+  --line-3: rgb(20 18 16 / 0.5);
+  --foreground: #141210;
+  --text-2: #3a352d;
+  --muted: #5e564a;
+  --faint: #8f8676;
+  --accent: #b5121a;
+  --accent-hi: #c8161d;
+  --on-accent: #ffffff;
+  --heart: #b5121a;
+  --heading: #141210;
+  --heading-2: #141210;
+  --theme-display: var(--font-lalezar);
+  --theme-tracking: 0;
+  --theme-leading: 0.95;
+  --theme-case: uppercase;
+  --r-panel: 2px;
+  --r-poster: 0px;
+  --grain: 0.32;
+  /* un vieux papier (domaine public), à peine visible : le journal du fait divers */
+  --backdrop: url("/themes/closeup.jpg");
+  --backdrop-pos: center;
+  --backdrop-overlay: rgb(236 229 214 / 0.6);
+  /* le bord du cadre qui s'assombrit, comme une copie 16 mm projetée */
+  --halo: radial-gradient(ellipse 90% 85% at 50% 50%, transparent 55%, rgb(74 56 32 / 0.2) 100%);
+}
+/* la mise en page d'un journal : angles droits, filets noirs épais au-dessus des rubriques, tampon rouge */
+html[data-theme="closeup"] main :is(.rounded-md, .rounded-lg, .rounded-xl, .rounded-2xl, .rounded-3xl, [class*="rounded-["]) {
+  border-radius: 2px;
+}
+html[data-theme="closeup"] .card {
+  background: var(--surface);
+  box-shadow: 0 0 0 1.5px var(--foreground);
+}
+html[data-theme="closeup"] main h2 {
+  border-top: 4px solid var(--foreground);
+  padding-top: 0.45rem;
+}
+html[data-theme="closeup"] .card h2 {
+  border-top: 0;
+  padding-top: 0;
+}
+html[data-theme="closeup"] h1::after,
+html[data-theme="closeup"] .page-title::after {
+  content: "";
+  display: block;
+  width: min(100%, 22rem);
+  height: 7px;
+  margin-top: 0.6rem;
+  border-top: 3px solid var(--foreground);
+  border-bottom: 1px solid var(--foreground);
+}
+html[data-theme="closeup"] .nav-bar {
+  background: var(--background);
+  box-shadow: 0 2px 0 var(--foreground);
+}
+html[data-theme="closeup"] .btn {
+  border-radius: 2px;
+  border-color: var(--foreground);
+}
+
+/* ============================================================================
+ * Twin Peaks — Fire Walk with Me, David Lynch (1992)
+ * La Chambre rouge : rideaux de velours, sol à chevrons noir et blanc, lumière de lounge.
+ * Titres en Limelight (l'Art déco du Great Northern) ; le rouge du rideau pour agir.
+ * ========================================================================== */
+html[data-theme="lynch"] {
+  color-scheme: dark;
+  --background: #0d0303;
+  --surface: #160405;
+  --surface-2: #210608;
+  --surface-3: #2e090c;
+  --line: rgb(241 236 225 / 0.09);
+  --line-2: rgb(241 236 225 / 0.17);
+  --line-3: rgb(241 236 225 / 0.3);
+  --foreground: #f1ece1;
+  --text-2: #dccbc0;
+  --muted: #b08d86;
+  --faint: #6e4a45;
+  --accent: #e8383e;
+  --accent-hi: #ff4f55;
+  --on-accent: #ffffff;
+  --heart: #e9d7a6;
+  --heading: #f1ece1;
+  --heading-2: #e9d7a6;
+  --theme-display: var(--font-limelight);
+  --theme-tracking: 0.02em;
+  --theme-leading: 1.02;
+  /* un rideau de scène rouge (CC0), assombri au centre, là où se trouve le contenu */
+  --backdrop: url("/themes/lynch.jpg");
+  --backdrop-pos: center top;
+  --backdrop-overlay: radial-gradient(ellipse 55% 80% at 50% 40%, rgb(13 3 3 / 0.95) 0, rgb(13 3 3 / 0.8) 55%, rgb(13 3 3 / 0.45) 100%);
+  --halo: none;
+}
+html[data-theme="lynch"] :is(h1.page-title, main > div > :first-child h1)::after {
+  content: "";
+  display: block;
+  width: 7rem;
+  height: 12px;
+  margin-top: 0.9rem;
+  background:
+    linear-gradient(135deg, #f1ece1 25%, transparent 25%) -6px 0 / 12px 12px,
+    linear-gradient(225deg, #f1ece1 25%, transparent 25%) -6px 0 / 12px 12px,
+    linear-gradient(315deg, #f1ece1 25%, transparent 25%) 0 0 / 12px 12px,
+    linear-gradient(45deg, #f1ece1 25%, #0b0b0b 25%) 0 0 / 12px 12px;
+}
+html[data-theme="lynch"] .nav-bar {
+  box-shadow: 0 1px 0 rgb(232 56 62 / 0.35);
+}
+
+/* ============================================================================
+ * 花樣年華 — In the Mood for Love, Wong Kar-wai (2000)
+ * Le rouge sang des couloirs, la lumière ambrée des lampes, l'élégance des qipao imprimés de fleurs.
+ * Titres en Bodoni Moda italique ; l'ambre des lampes pour agir.
+ * ========================================================================== */
+html[data-theme="mood"] {
+  color-scheme: dark;
+  --background: #22080b;
+  --surface: #2b0a0e;
+  --surface-2: #380d13;
+  --surface-3: #47121a;
+  --line: rgb(243 227 207 / 0.1);
+  --line-2: rgb(243 227 207 / 0.18);
+  --line-3: rgb(243 227 207 / 0.3);
+  --foreground: #f3e3cf;
+  --text-2: #dcc3ad;
+  --muted: #c09a86;
+  --faint: #7d5a4c;
+  --accent: #e0a84e;
+  --accent-hi: #f0bd68;
+  --on-accent: #22080b;
+  --heart: #ff6b6b;
+  --heading: #f3e3cf;
+  --heading-2: #e0a84e;
+  --theme-display: var(--font-bodoni);
+  --theme-display-weight: 600;
+  --theme-display-style: italic;
+  --theme-tracking: -0.01em;
+  --theme-leading: 1;
+  /* un damas de soie rouge, Chine, XIXe siècle (Cooper Hewitt, domaine public), comme les qipao du film */
+  --backdrop: url("/themes/mood.jpg");
+  --backdrop-pos: center;
+  --backdrop-overlay: linear-gradient(to bottom, rgb(34 8 11 / 0.74) 0, rgb(34 8 11 / 0.84) 45%, rgb(34 8 11 / 0.9) 100%);
+  /* la lampe ambrée, en haut à droite */
+  --halo: radial-gradient(60% 45% at 85% -5%, rgb(224 168 78 / 0.18), transparent 70%);
+}
+
+
+/* ============================================================================
+ * リリイ・シュシュのすべて — All About Lily Chou-Chou, Shunji Iwai (2001)
+ * Deux mondes, comme le film.
+ *   Le jour : la rizière vert acide sous un ciel blanc brûlé, la vidéo DV surexposée, le garçon en chemise blanche ;
+ *   l'affiche, un titre en mincho noir posé sur le blanc. → la page.
+ *   La nuit : l'écran noir du forum de fans, les messages en mincho blanc signés « 《 投稿者：… 》 », parfois brouillés
+ *   en mojibake (« ìäçe »). → les cartes.
+ * Titres et texte en Shippori Mincho (les génériques et l'affiche du film). Vert acide pour agir.
+ * Image : la rizière du film (TMDB), usage privé.
+ * ========================================================================== */
+html[data-theme="lily"] {
+  color-scheme: light;
+  --background: #f2f5ec;
+  --surface: #fbfcf8;
+  --surface-2: #e9efe0;
+  --surface-3: #dde6d1;
+  --line: rgb(13 20 12 / 0.12);
+  --line-2: rgb(13 20 12 / 0.22);
+  --line-3: rgb(13 20 12 / 0.38);
+  --foreground: #0d140c;
+  --text-2: #263423;
+  --muted: #44523f;
+  --faint: #7f8b7a;
+  --accent: #2c7a0e;
+  --accent-hi: #36900f;
+  --on-accent: #ffffff;
+  --heart: #2f6fa0;
+  --heading: #0d140c;
+  --heading-2: #2c7a0e;
+  --r-panel: 2px;
+  --theme-display: var(--font-shippori);
+  --theme-display-weight: 500;
+  --theme-tracking: 0.01em;
+  --theme-leading: 1.12;
+  /* tout le texte en mincho, comme les génériques du film */
+  --font-jost: var(--font-shippori), "Yu Mincho", "Hiragino Mincho ProN", serif;
+  --backdrop: url("/themes/lily.jpg");
+  --backdrop-pos: 40% 30%;
+  /* la vidéo brûlée : un voile blanc, le ciel qui déborde en haut à droite, puis le blanc de l'affiche */
+  --backdrop-overlay: radial-gradient(70% 55% at 90% 0%, rgb(250 252 246 / 0.95), transparent 70%),
+    linear-gradient(to bottom, rgb(242 245 236 / 0.3) 0, rgb(242 245 236 / 0.34) 45%, rgb(242 245 236 / 0.85) 72%, #f2f5ec 92%);
+  /* lignes de balayage d'un écran vidéo, très légères */
+  --halo: repeating-linear-gradient(0deg, rgb(13 30 8 / 0.05) 0 1px, transparent 1px 3px);
+  --grain: 0.22;
+  --grain-blend: multiply;
+  --card-edge: rgb(255 255 255 / 0.08);
+  --card-shadow: rgb(20 50 10 / 0.45);
+}
+html[data-theme="lily"] body {
+  font-family: var(--font-shippori), "Yu Mincho", "Hiragino Mincho ProN", serif;
+}
+/* le bloom : la même image, floue, en lumière ajoutée — le halo des hautes lumières de la DV */
+html[data-theme="lily"] .theme-backdrop::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  filter: blur(22px) brightness(1.15);
+  mix-blend-mode: screen;
+  opacity: 0.55;
+}
+/* le grain vidéo, teinté de vert */
+html[data-theme="lily"] .theme-grain {
+  filter: sepia(1) hue-rotate(50deg) saturate(2);
+}
+
+/* L'affiche : grands titres en mincho noir, sur le ciel ou le riz, avec un halo de lumière pour se lire partout */
+html[data-theme="lily"] main :is(h1, .page-title) {
+  text-shadow: 0 0 18px rgb(250 252 246 / 0.9), 0 0 3px rgb(250 252 246 / 0.8);
+}
+html[data-theme="lily"] main :is(p, dt, dd):not(.card *) {
+  text-shadow: 0 0 10px rgb(250 252 246 / 0.85);
+}
+/* la signature du forum sous les titres de page : « 《 投稿者：pseudo 》 » */
+html[data-theme="lily"] :is(h1.page-title, main h1[data-split])::after {
+  content: var(--lily-handle, "《 投稿者：Dreams 》");
+  display: block;
+  margin-top: 0.9rem;
+  font: 400 0.95rem/1.4 var(--font-shippori), serif;
+  letter-spacing: 0.08em;
+  text-transform: none;
+  font-style: normal;
+  color: var(--text-2);
+}
+/* le mojibake (components/LilyGlitch.tsx) : un calque de caractères brouillés posé sur le titre, un instant */
+html[data-theme="lily"] h1[data-glitching] {
+  position: relative;
+  color: transparent !important;
+}
+html[data-theme="lily"] h1[data-glitching] * {
+  color: transparent !important;
+}
+html[data-theme="lily"] h1[data-glitching]::before {
+  content: attr(data-glitch);
+  position: absolute;
+  inset: 0 auto auto 0;
+  color: var(--heading);
+  white-space: pre-wrap;
+}
+/* les mentions comme les en-têtes du forum : 《 Synopsis 》 */
+html[data-theme="lily"] :is(.wide, .eyebrow)::before {
+  content: "《 ";
+}
+html[data-theme="lily"] :is(.wide, .eyebrow)::after {
+  content: " 》";
+}
+html[data-theme="lily"] :is(.wide, .eyebrow, .credits > dt) {
+  text-transform: none;
+  letter-spacing: 0.06em;
+}
+
+/* Les écrans du forum : les cartes deviennent noires, texte blanc en mincho, filets fins, angles droits.
+   Les couleurs sont redéfinies dans la carte : tout ce qu'elle contient (champs, boutons, liens) passe en mode nuit. */
+html[data-theme="lily"] .card {
+  --surface: #050605;
+  --surface-2: #0c100c;
+  --surface-3: #161d16;
+  --line: rgb(240 245 236 / 0.1);
+  --line-2: rgb(240 245 236 / 0.18);
+  --line-3: rgb(240 245 236 / 0.32);
+  --foreground: #f4f7f0;
+  --text-2: #cfd8cb;
+  --muted: #9aa896;
+  --faint: #5d6a59;
+  --accent: #8fd629;
+  --accent-hi: #a6e64a;
+  --on-accent: #050605;
+  --heart: #9cc9e8;
+  --heading-2: #f4f7f0;
+  color: var(--foreground);
+  border-radius: 2px;
+  /* au fond de l'écran, des lignes de messages à peine visibles, comme l'écran géant de Lily Chou-Chou */
+  background:
+    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px),
+    #050605;
+  box-shadow:
+    0 0 0 1px rgb(5 6 5 / 0.9),
+    0 26px 50px -28px rgb(20 60 10 / 0.55);
+}
+html[data-theme="lily"] .card :is(h1, h2, h3, .font-display) {
+  color: var(--foreground);
+  text-shadow: none;
+}
+html[data-theme="lily"] .card-hover:hover {
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 26px 50px -24px rgb(143 214 41 / 0.45);
+}
+html[data-theme="lily"] .card ::selection {
+  background: #8fd629;
+  color: #050605;
+}
+/* boutons : des cases du forum, pas des pilules */
+html[data-theme="lily"] :is(.btn, .chip, .field) {
+  border-radius: 2px;
+}
+html[data-theme="lily"] .nav-bar {
+  background: linear-gradient(180deg, rgb(242 245 236 / 0.92), rgb(242 245 236 / 0.72));
+}
+html[data-theme="lily"] .tabbar {
+  background: rgb(5 6 5 / 0.94);
+  --foreground: #f4f7f0;
+  --muted: #9aa896;
+  --accent: #8fd629;
+  --accent-soft: rgb(143 214 41 / 0.16);
+  --heading-2: #8fd629;
+}
+
+/* L'image du film sur sa fiche : découpée en ovale aux bords fondus et lavée de vert, comme un collage de fan */
+html[data-theme="lily"] img.film-wide {
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+  filter: sepia(0.35) hue-rotate(40deg) saturate(1.5) contrast(1.05) brightness(1.05);
+  border-radius: 0;
+}
+/* le texte du synopsis, posé sur l'image : en mincho noir sur le blanc de l'affiche plutôt que sur l'image */
+html[data-theme="lily"] #synopsis :is(.md\:absolute) {
+  position: static;
+  color: var(--foreground);
+  padding-bottom: 0;
+}
+html[data-theme="lily"] #synopsis .film-wide-shade {
+  display: none;
+}
+html[data-theme="lily"] #synopsis .wide {
+  color: var(--muted);
+}
+
+/* le titre japonais d'un film (sous le titre original) en mincho du système quand la police ne l'a pas */
+html[data-theme="lily"] h1 + p {
+  font-family: var(--font-shippori), "Yu Mincho", "Hiragino Mincho ProN", serif;
+}
