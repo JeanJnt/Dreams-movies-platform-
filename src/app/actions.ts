@@ -97,6 +97,8 @@ export async function saveEventAction(e: { id?: number; filmId: number | null; t
   const id = await saveEvent(e);
   revalidatePath("/agenda");
   revalidatePath("/");
+  // La fiche du film montre ses séances (et l'ancien film aussi, si la séance a changé de film)
+  revalidatePath("/film/[id]", "page");
   return id;
 }
 
@@ -105,6 +107,7 @@ export async function deleteEventAction(id: number) {
   await deleteEvent(id);
   revalidatePath("/agenda");
   revalidatePath("/");
+  revalidatePath("/film/[id]", "page");
 }
 
 export async function searchMyFilmsAction(q: string) {

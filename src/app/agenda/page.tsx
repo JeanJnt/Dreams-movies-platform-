@@ -2,7 +2,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DeleteEventButton } from "@/components/DeleteEventButton";
+import { EventDialog } from "@/components/EventDialog";
 import { EventForm } from "@/components/EventForm";
+import { PencilIcon } from "@/components/ui/PencilIcon";
 import { eventsBetween, upcomingEvents, type CinemaEvent } from "@/lib/agenda";
 import { requireUser } from "@/lib/auth";
 import { db, posterSql } from "@/lib/db";
@@ -98,7 +100,12 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                           </a>
                         )}
                       </div>
-                      <DeleteEventButton id={e.id} />
+                      <div className="flex flex-col items-center gap-1 self-start">
+                        <EventDialog event={e} defaultDate={today} members={others} className="grid size-8 place-items-center text-muted hover:text-foreground" label="Modifier la séance">
+                          <PencilIcon />
+                        </EventDialog>
+                        <DeleteEventButton id={e.id} />
+                      </div>
                     </li>
                   );
                 })}

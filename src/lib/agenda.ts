@@ -55,6 +55,15 @@ export async function upcomingEvents(limit = 20) {
   return rows.map(toEvent);
 }
 
+// Les séances d'un film (passées comprises), pour sa fiche : les prochaines d'abord, puis les passées, de la plus récente à la plus ancienne.
+export async function eventsForFilm(filmId: number) {
+  await schema();
+  const { rows } = await db().execute({ sql: `${select(await uid())} AND e.film_id = ? ORDER BY e.starts_at`, args: [filmId] });
+  const now = new Date().toLocaleString("sv-SE", { timeZone: "Europe/Paris" }).slice(0, 16).replace(" ", "T");
+  const all = rows.map(toEvent);
+  return { upcoming: all.filter((e) => e.startsAt >= now), past: all.filter((e) => e.startsAt < now).reverse() };
+}
+
 // userId fourni seulement pour l'abonnement .ics (lien secret, sans session).
 export async function allEvents(userId?: number) {
   await schema();
